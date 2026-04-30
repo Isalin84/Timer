@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Таймер отдыха</title>
+    <style>
+      :root {
+        --bg: #0b0f17;
+        --panel: rgba(255, 255, 255, 0.06);
+        --panel-strong: rgba(255, 255, 255, 0.09);
+        --text: rgba(255, 255, 255, 0.92);
+        --muted: rgba(255, 255, 255, 0.68);
+        --hairline: rgba(255, 255, 255, 0.12);
+        --accent: #6ee7ff;
+        --accent-2: #9effa5;
+        --danger: #ff5b6f;
+        --shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+        --radius: 18px;
+      }
+
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #f7f8fb;
+          --panel: rgba(0, 0, 0, 0.05);
+          --panel-strong: rgba(0, 0, 0, 0.08);
+          --text: rgba(0, 0, 0, 0.88);
+          --muted: rgba(0, 0, 0, 0.62);
+          --hairline: rgba(0, 0, 0, 0.14);
+          --accent: #0ea5e9;
+          --accent-2: #16a34a;
+          --danger: #e11d48;
+          --shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+      }
+
+      body {
+        margin: 0;
+        font-family:
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          Segoe UI,
+          Roboto,
+          Helvetica,
+          Arial,
+          "Apple Color Emoji",
+          "Segoe UI Emoji";
+        background: radial-gradient(1200px 800px at 50% -10%, rgba(110, 231, 255, 0.24), transparent 55%),
+          radial-gradient(1000px 700px at 50% 105%, rgba(158, 255, 165, 0.18), transparent 55%), var(--bg);
+        color: var(--text);
+        display: grid;
+        place-items: center;
+        padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+          max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      }
+
+      .app {
+        width: min(520px, 100%);
+        background: linear-gradient(180deg, var(--panel-strong), var(--panel));
+        border: 1px solid var(--hairline);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 18px;
+        backdrop-filter: blur(10px);
+      }
+
+      header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+
+      .title {
+        font-weight: 650;
+        letter-spacing: 0.2px;
+        font-size: 14px;
+        color: var(--muted);
+        text-transform: uppercase;
+      }
+
+      .hint {
+        font-size: 12px;
+        color: var(--muted);
+        text-align: right;
+      }
+
+      .timer {
+        display: grid;
+        place-items: center;
+        padding: 14px 10px 8px;
+      }
+
+      .time {
+        font-variant-numeric: tabular-nums;
+        font-feature-settings: "tnum" 1;
+        letter-spacing: -1.2px;
+        font-weight: 760;
+        font-size: clamp(52px, 10.5vw, 92px);
+        line-height: 1;
+      }
+
+      .status {
+        margin-top: 10px;
+        font-size: 16px;
+        color: var(--muted);
+        text-align: center;
+        min-height: 22px;
+      }
+
+      .status.urgent {
+        color: var(--danger);
+        font-weight: 650;
+      }
+
+      .progress-wrap {
+        margin-top: 14px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid var(--hairline);
+        border-radius: 999px;
+        height: 14px;
+        overflow: hidden;
+      }
+
+      .progress {
+        height: 100%;
+        width: 100%;
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+        transform-origin: left center;
+        transform: scaleX(1);
+        transition: transform 80ms linear;
+      }
+
+      .controls {
+        margin-top: 18px;
+        display: grid;
+        gap: 12px;
+      }
+
+      .presets {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+
+      button {
+        appearance: none;
+        border: 1px solid var(--hairline);
+        background: rgba(255, 255, 255, 0.07);
+        color: var(--text);
+        border-radius: 14px;
+        padding: 14px 12px;
+        font-size: 18px;
+        font-weight: 650;
+        letter-spacing: 0.2px;
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+        cursor: pointer;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        user-select: none;
+      }
+
+      button:active {
+        transform: translateY(1px);
+      }
+
+      button[aria-pressed="true"] {
+        border-color: color-mix(in srgb, var(--accent) 70%, var(--hairline));
+        background: color-mix(in srgb, var(--accent) 18%, rgba(255, 255, 255, 0.07));
+      }
+
+      button:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+        box-shadow: none;
+      }
+
+      .primary {
+        border-radius: 16px;
+        padding: 16px 14px;
+        font-size: 20px;
+        background: linear-gradient(180deg, rgba(110, 231, 255, 0.26), rgba(255, 255, 255, 0.08));
+        border-color: color-mix(in srgb, var(--accent) 42%, var(--hairline));
+      }
+
+      .primary.running {
+        background: linear-gradient(180deg, rgba(255, 91, 111, 0.2), rgba(255, 255, 255, 0.08));
+        border-color: color-mix(in srgb, var(--danger) 48%, var(--hairline));
+      }
+
+      .row {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .small {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 10px;
+        text-align: center;
+      }
+
+      .kbd {
+        font-variant-numeric: tabular-nums;
+        padding: 2px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--hairline);
+        background: rgba(255, 255, 255, 0.06);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app" role="application" aria-label="Таймер отдыха">
+      <header>
+        <div class="title">Таймер отдыха</div>
+        <div class="hint">Пресет → <span class="kbd">Старт</span></div>
+      </header>
+
+      <section class="timer" aria-label="Экран таймера">
+        <div id="time" class="time" aria-label="Оставшееся время">01:30</div>
+        <div id="status" class="status" aria-live="polite" aria-atomic="true">Выберите время и нажмите «Старт»</div>
+        <div class="progress-wrap" aria-label="Прогресс">
+          <div
+            id="progress"
+            class="progress"
+            role="progressbar"
+            aria-label="Оставшееся время, прогресс"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="100"
+          ></div>
+        </div>
+      </section>
+
+      <section class="controls" aria-label="Управление">
+        <div class="presets" role="group" aria-label="Быстрый выбор времени">
+          <button type="button" class="preset" data-seconds="60" aria-pressed="false">60 сек</button>
+          <button type="button" class="preset" data-seconds="90" aria-pressed="true">90 сек</button>
+          <button type="button" class="preset" data-seconds="120" aria-pressed="false">120 сек</button>
+        </div>
+
+        <button id="startStop" type="button" class="primary">Старт</button>
+
+        <div class="small">Совет: если звук не играет, сделайте один тап по любой кнопке (браузеры требуют жест).</div>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        /** @type {'idle'|'running'|'finished'} */
+        let state = "idle";
+
+        /** @type {number} */
+        let selectedDurationMs = 90_000;
+        /** @type {number} */
+        let endAt = 0;
+        /** @type {number} */
+        let rafId = 0;
+
+        /** @type {AudioContext | null} */
+        let audioCtx = null;
+
+        const $time = /** @type {HTMLElement} */ (document.getElementById("time"));
+        const $status = /** @type {HTMLElement} */ (document.getElementById("status"));
+        const $progress = /** @type {HTMLElement} */ (document.getElementById("progress"));
+        const $startStop = /** @type {HTMLButtonElement} */ (document.getElementById("startStop"));
+        const $presetButtons = /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll(".preset"));
+
+        function ensureAudioContext() {
+          if (audioCtx) return;
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          audioCtx = new Ctx();
+        }
+
+        async function resumeAudioIfNeeded() {
+          if (!audioCtx) return;
+          if (audioCtx.state === "suspended") {
+            try {
+              await audioCtx.resume();
+            } catch {
+              // ignore
+            }
+          }
+        }
+
+        function setStatus(text, urgent = false) {
+          $status.textContent = text;
+          $status.classList.toggle("urgent", urgent);
+        }
+
+        function clamp01(x) {
+          if (x < 0) return 0;
+          if (x > 1) return 1;
+          return x;
+        }
+
+        function formatMs(ms) {
+          const totalSec = Math.ceil(ms / 1000);
+          const s = Math.max(0, totalSec);
+          const m = Math.floor(s / 60);
+          const r = s % 60;
+          return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+        }
+
+        function setProgress(fracRemaining) {
+          const f = clamp01(fracRemaining);
+          $progress.style.transform = `scaleX(${f})`;
+          $progress.setAttribute("aria-valuenow", String(Math.round(f * 100)));
+        }
+
+        function setPresetsEnabled(enabled) {
+          for (const btn of $presetButtons) btn.disabled = !enabled;
+        }
+
+        function setActivePreset(seconds) {
+          for (const btn of $presetButtons) {
+            const s = Number(btn.dataset.seconds || 0);
+            btn.setAttribute("aria-pressed", s === seconds ? "true" : "false");
+          }
+        }
+
+        function stopTicking() {
+          if (rafId) cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+
+        function beepPattern() {
+          if (!audioCtx) return;
+
+          const now = audioCtx.currentTime;
+          const freqs = [880, 660, 880];
+          const gap = 0.06;
+          const tone = 0.12;
+
+          for (let i = 0; i < freqs.length; i++) {
+            const t0 = now + i * (tone + gap);
+            const t1 = t0 + tone;
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freqs[i], t0);
+
+            gain.gain.setValueAtTime(0.0001, t0);
+            gain.gain.exponentialRampToValueAtTime(0.35, t0 + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t1);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start(t0);
+            osc.stop(t1 + 0.02);
+          }
+        }
+
+        function renderIdle() {
+          state = "idle";
+          stopTicking();
+          $startStop.textContent = "Старт";
+          $startStop.classList.remove("running");
+          setPresetsEnabled(true);
+          $time.textContent = formatMs(selectedDurationMs);
+          setProgress(1);
+          setStatus("Выберите время и нажмите «Старт»");
+        }
+
+        function tick() {
+          const now = performance.now();
+          const remainingMs = Math.max(0, endAt - now);
+          $time.textContent = formatMs(remainingMs);
+          setProgress(remainingMs / selectedDurationMs);
+
+          if (remainingMs <= 0) {
+            finish();
+            return;
+          }
+
+          rafId = requestAnimationFrame(tick);
+        }
+
+        function start() {
+          ensureAudioContext();
+          resumeAudioIfNeeded();
+
+          state = "running";
+          setStatus("Отдых");
+          $startStop.textContent = "Стоп";
+          $startStop.classList.add("running");
+          setPresetsEnabled(false);
+
+          endAt = performance.now() + selectedDurationMs;
+          stopTicking();
+          rafId = requestAnimationFrame(tick);
+        }
+
+        function stop() {
+          renderIdle();
+        }
+
+        function finish() {
+          state = "finished";
+          stopTicking();
+          setProgress(0);
+          $time.textContent = "00:00";
+          $startStop.textContent = "Старт";
+          $startStop.classList.remove("running");
+          setPresetsEnabled(true);
+          setStatus("Время! Следующий подход", true);
+
+          ensureAudioContext();
+          resumeAudioIfNeeded();
+          beepPattern();
+        }
+
+        for (const btn of $presetButtons) {
+          btn.addEventListener("click", () => {
+            ensureAudioContext();
+            resumeAudioIfNeeded();
+
+            if (state === "running") return;
+            const seconds = Number(btn.dataset.seconds || 0);
+            if (!Number.isFinite(seconds) || seconds <= 0) return;
+            selectedDurationMs = seconds * 1000;
+            setActivePreset(seconds);
+            $time.textContent = formatMs(selectedDurationMs);
+            setProgress(1);
+            setStatus("Готово. Нажмите «Старт»");
+          });
+        }
+
+        $startStop.addEventListener("click", () => {
+          ensureAudioContext();
+          resumeAudioIfNeeded();
+
+          if (state === "running") stop();
+          else start();
+        });
+
+        // Первичная отрисовка
+        setActivePreset(90);
+        renderIdle();
+      })();
+    </script>
+  </body>
+</html>
